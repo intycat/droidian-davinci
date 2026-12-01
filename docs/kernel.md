@@ -138,10 +138,12 @@ KERNEL_IMAGE_DTB_OVERLAY = arch/arm64/boot/dts/qcom/davinci-sdmmagpie-overlay.dt
 уже есть в `sdmsteppe-perf_defconfig`, так что overlay реально собирается.
 
 В `dtbo`-разделе стока лежат три overlay'я (`davinci`, `davinci_m0a`,
-`davinci_m0b`), и загрузчик выбирает по `dtbo_idx`. Мы пакуем только
-`davinci` (idx 0), как и LOS для глобальной версии. Если устройство не
-загрузится, сравнить с dtbo.img из LOS: возможно, нужен cfg-файл
-`mkdtboimg` со всеми тремя.
+`davinci_m0b`), и загрузчик выбирает по `dtbo_idx`. Поэтому в сборку
+включены все три через `debian/dtbo_config.cfg` (порядок как в LOS):
+`KERNEL_IMAGE_DTB_OVERLAY_CONFIGURATION = debian/dtbo_config.cfg`,
+`KERNEL_IMAGE_DTB_OVERLAY_DTB_DIRECTORY = arch/arm64/boot/dts/qcom`.
+Если `LANG`/локаль ломает сортировку имён — не полагаться на glob, cfg
+фиксирует порядок явно.
 
 ### Toolchain
 

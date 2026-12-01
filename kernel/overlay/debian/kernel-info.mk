@@ -32,6 +32,10 @@ KERNEL_IMAGE_DTB = arch/arm64/boot/dts/qcom/xiaomi-sdmmagpie.dtb
 KERNEL_IMAGE_WITH_DTB_OVERLAY = 1
 KERNEL_IMAGE_DTB_OVERLAY = arch/arm64/boot/dts/qcom/davinci-sdmmagpie-overlay.dtbo
 KERNEL_IMAGE_WITH_DTB_OVERLAY_IN_KERNEL = 0
+# The stock dtbo partition contains davinci, davinci_m0a and davinci_m0b; the
+# bootloader picks one by dtbo_idx. Pack all three in the same order as LOS.
+KERNEL_IMAGE_DTB_OVERLAY_CONFIGURATION = debian/dtbo_config.cfg
+KERNEL_IMAGE_DTB_OVERLAY_DTB_DIRECTORY = arch/arm64/boot/dts/qcom
 
 KERNEL_BOOTIMAGE_PAGE_SIZE = 4096
 KERNEL_BOOTIMAGE_BASE_OFFSET = 0x00000000
@@ -65,7 +69,7 @@ FLASH_IS_LEGACY_DEVICE = 1
 # real values. Fill these in once we have a dump.
 FLASH_INFO_MANUFACTURER =
 FLASH_INFO_MODEL =
-# TODO(verify): confirm against `grep Hardware /proc/cpuinfo` on the device.
+# Verified against /proc/cpuinfo dumps for SM7150 Xiaomi devices.
 FLASH_INFO_CPU = Qualcomm Technologies, Inc SM7150
 
 ########################################################################

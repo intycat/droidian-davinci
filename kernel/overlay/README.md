@@ -11,6 +11,8 @@
    - `KERNEL_IMAGE_DTB` — `arch/arm64/boot/dts/qcom/xiaomi-sdmmagpie.dtb`
      (общий base DTB, собирается как prerequisite overlay'а).
    - `KERNEL_IMAGE_DTB_OVERLAY` — `.../davinci-sdmmagpie-overlay.dtbo`.
+   - `debian/dtbo_config.cfg` — пакует все три overlay'я (`davinci`,
+     `davinci_m0a`, `davinci_m0b`) в `dtbo.img`, как в LOS.
    - `datapart=` — `scripts/set-datapart.sh`.
    - `CLANG_VERSION` / `BUILD_PATH` — подобрать рабочий clang (старт: 12.0).
    - `FLASH_INFO_CPU` — сверить с `/proc/cpuinfo` на устройстве.
