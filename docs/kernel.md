@@ -199,5 +199,9 @@ docker info
   распаковкой стокового/LOS `boot.img` (`unpackbootimg`) и `dtbo.img`.
 - **Vendor mount.** Если vendor логический (super), Halium может не найти его
   без правок initramfs. См. `docs/decisions.md`.
-- **`datapart=`.** Пока стоит заглушка `/dev/sdaXX`. Без правильного значения
-  Halium не смонтирует userdata.
+- **`datapart=`.** В cmdline его нет: Halium сам ищет раздел с меткой
+  `userdata` (`mountroot` в initramfs-tools-halium). Если автоопределение не
+  сработает, `scripts/set-datapart.sh` допишет явный путь в `kernel-info.mk`.
+- **Recovery/vbmeta.** `FLASH_IS_LEGACY_DEVICE=0`: davinci имеет разделы
+  `dtbo` и `vbmeta`, и `flash-bootimage` должен их прошивать. Режим legacy
+  молча их пропускает.

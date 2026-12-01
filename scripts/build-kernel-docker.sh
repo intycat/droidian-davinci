@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KERNEL_DIR="$ROOT/src/kernel/xiaomi/sm6150"
 PKG_DIR="$ROOT/build/packages"
-IMAGE="quay.io/droidian/build-essential:current-amd64"
+IMAGE="${DROIDIAN_BUILD_IMAGE:-quay.io/droidian/build-essential:trixie-amd64}"
 
 if [ ! -d "$KERNEL_DIR/.git" ]; then
     echo "Kernel tree not found. Run scripts/bootstrap-kernel.sh first."
@@ -29,6 +29,10 @@ Fix it once with:
 then log out and back in (or restart the session) and verify with:
     docker info
 
+If the group was just added to the current user, this shell still has the old
+group set. Either log in again or start a shell with the new group:
+    newgrp docker
+
 Alternatively, run the build manually with sudo in a terminal where you can
 type your password:
 
@@ -36,7 +40,7 @@ type your password:
         -v "$PWD/build/packages:/buildd" \
         -v "$PWD/src/kernel/xiaomi/sm6150:/buildd/sources" \
         -w /buildd/sources -e RELENG_HOST_ARCH=arm64 \
-        quay.io/droidian/build-essential:current-amd64 bash
+        quay.io/droidian/build-essential:trixie-amd64 bash
 
 and, inside the container:
 
@@ -63,10 +67,14 @@ echo "  packages: $PKG_DIR"
     "$IMAGE" bash -lc '
         set -e
         export DEBIAN_FRONTEND=noninteractive
+        export DEB_BUILD_OPTIONS="parallel=$(nproc)"
         apt-get update
         apt-get install -y linux-packaging-snippets
         # Git may refuse the bind mount as "dubious ownership".
         git config --global --add safe.directory /buildd/sources
+        # releng-build-package derives the changelog author from git config.
+        [ -n "$(git config user.name)" ] || git config user.name "davinci port"
+        [ -n "$(git config user.email)" ] || git config user.email "davinci@localhost"
         # Regenerate control from kernel-info.mk (per Droidian porting guide).
         rm -f debian/control
         debian/rules debian/control

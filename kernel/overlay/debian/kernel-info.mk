@@ -7,9 +7,12 @@ KERNEL_BASE_VERSION = 4.14-357
 
 # LineageOS sm6150-common BoardConfigCommon.mk:
 #   BOOTIMG_HEADER_VERSION=2, dtb in bootimg, separate dtbo partition.
-# datapart= is rewritten by scripts/set-datapart.sh once the phone is
-# connected. Do not put systempart= here (Halium requirement).
-KERNEL_BOOTIMAGE_CMDLINE = console=ttyMSM0,115200n8 earlycon=msm_geni_serial,0x880000 androidboot.hardware=qcom androidboot.console=ttyMSM0 service_locator.enable=1 lpm_levels.sleep_disabled=1 loop.max_part=7 console=tty0 datapart=/dev/sdaXX droidian.lvm.prefer v4l2loopback.devices=2 v4l2loopback.video_nr=62,63 v4l2loopback.card_label=Droidian_back,Droidian_front v4l2loopback.exclusive_caps=1,1 v4l2loopback.max_buffers=2 noirqdebug audit=0
+# No datapart= by default: Halium auto-detects the partition labelled
+# "userdata" (see mountroot in initramfs-tools-halium). Leaving it out avoids
+# flashing a boot image that points at a non-existent device. If the device
+# cannot be detected, scripts/set-datapart.sh appends an explicit value.
+# Do not put systempart= here (Halium requirement).
+KERNEL_BOOTIMAGE_CMDLINE = console=ttyMSM0,115200n8 earlycon=msm_geni_serial,0x880000 androidboot.hardware=qcom androidboot.console=ttyMSM0 service_locator.enable=1 lpm_levels.sleep_disabled=1 loop.max_part=7 console=tty0 droidian.lvm.prefer v4l2loopback.devices=2 v4l2loopback.video_nr=62,63 v4l2loopback.card_label=Droidian_back,Droidian_front v4l2loopback.exclusive_caps=1,1 v4l2loopback.max_buffers=2 noirqdebug audit=0
 
 DEVICE_VENDOR = xiaomi
 DEVICE_MODEL = davinci
@@ -58,10 +61,14 @@ DEVICE_VBMETA_IS_SAMSUNG = 0
 ########################################################################
 
 FLASH_ENABLED = 1
-# davinci is Treble-ized but A-only.
+# davinci is Treble-ized but A-only. This makes flash-bootimage use the
+# /dev/disk/by-partlabel/{boot,dtbo,vbmeta} targets and DEVICE_IS_AB=no.
 FLASH_IS_AONLY = 1
-# davinci is not A/B; this enables the legacy flash-bootimage path.
-FLASH_IS_LEGACY_DEVICE = 1
+# NOT legacy: davinci has both dtbo and vbmeta partitions. Setting
+# FLASH_IS_LEGACY_DEVICE=1 would make flash-bootimage silently skip them
+# (see flash-bootimage's legacy branch), leaving a mismatched dtbo after a
+# kernel upgrade.
+FLASH_IS_LEGACY_DEVICE = 0
 
 # Leave manufacturer/model unset so flash-bootimage falls back to the CPU
 # string. The model string varies between Mi 9T and Redmi K20 and depends on

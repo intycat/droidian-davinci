@@ -33,7 +33,8 @@ src/                  внешние клоны (kernel, device tree) — в .gi
 
 - Linux x86_64, ~40+ ГБ свободного места (полный kernel build заметно больше)
 - `git`, `curl`, `python3`, `adb`, `fastboot`
-- Docker (образ `quay.io/droidian/build-essential:current-amd64`)
+- Docker (образ `quay.io/droidian/build-essential:trixie-amd64`; можно
+  переопределить через `DROIDIAN_BUILD_IMAGE`)
 - Пользователь должен иметь доступ к Docker (`docker info` без sudo) **или**
   запускать сборку через `sudo`.
 
@@ -102,7 +103,7 @@ dpkg-buildpackage -b -uc -us
 
 - [ ] `ro.vndk.version == 30` (а не 33/34 от какого-нибудь портированного vendor)
 - [ ] dynamic partitions / `super`: vendor физический или логический?
-- [ ] точный `datapart=` (номер раздела userdata)
+- [ ] автоопределение `userdata` в Halium (резерв: `set-datapart.sh`)
 - [ ] путь к davinci DTB/DTBO в kernel-дереве
 - [ ] рабочий clang для 4.14-openela из набора Droidian
 - [ ] моторчик pop-up камеры: HAL или sysfs

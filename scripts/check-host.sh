@@ -25,7 +25,12 @@ if have docker; then
     elif sudo -n docker info >/dev/null 2>&1; then
         say "docker daemon" "OK via sudo (scripts will use sudo docker)"
     else
-        say "docker daemon" "NOT ACCESSIBLE (add user to docker group or run with sudo)"
+        say "docker daemon" "NOT ACCESSIBLE for this shell"
+        if id -nG "$USER" 2>/dev/null | grep -qw docker; then
+            say "docker group" "present, but not in this shell: run 'newgrp docker' or re-login"
+        else
+            say "docker group" "user not a member: sudo usermod -aG docker \"$USER\""
+        fi
         warn=$((warn+1))
     fi
 fi

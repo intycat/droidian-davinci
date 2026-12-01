@@ -31,6 +31,10 @@
 - Локальный merge конфига проходит; ключевые опции (`MACH_XIAOMI_DAVINCI`,
   `BUILD_ARM64_DT_OVERLAY`, `TI_DRV8846`, binder devices, cgroups, user_ns)
   выставлены.
+- Вручную (host `cpp` + собранный `scripts/dtc`) скомпилированы
+  `xiaomi-sdmmagpie.dtb` и три overlay'я (`davinci`, `davinci_m0a`,
+  `davinci_m0b`). `mkdtboimg cfg_create` с `debian/dtbo_config.cfg` собрал
+  корректный 3-entry dtbo.img (691 KiB).
 - `debian/changelog` и `debian/compat` убраны (releng генерирует changelog,
   compat через `debhelper-compat`).
 - Подготовлен adaptation skeleton (api30, davinci).

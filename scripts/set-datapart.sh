@@ -30,6 +30,12 @@ case "$BYNAME" in
 esac
 
 echo "userdata -> $BYNAME"
-sed -i "s|datapart=[^ ]*|datapart=$BYNAME|" "$KI"
+if grep -q 'datapart=' "$KI"; then
+    sed -i "s|datapart=[^ ]*|datapart=$BYNAME|" "$KI"
+else
+    # kernel-info.mk ships without datapart= so that Halium auto-detects the
+    # "userdata" partition on a first boot. Append it explicitly if requested.
+    sed -i "/^KERNEL_BOOTIMAGE_CMDLINE = / s|\$| datapart=$BYNAME|" "$KI"
+fi
 grep -n 'datapart=' "$KI"
 echo "Updated $KI"
