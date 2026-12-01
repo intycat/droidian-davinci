@@ -33,7 +33,7 @@ src/                  внешние клоны (kernel, device tree) — в .gi
 
 - Linux x86_64, ~40+ ГБ свободного места (полный kernel build заметно больше)
 - `git`, `curl`, `python3`, `adb`, `fastboot`
-- Docker (образ `quay.io/droidian/build-essential:trixie-amd64`; можно
+- Docker (образ `quay.io/droidian/build-essential:current-amd64`; можно
   переопределить через `DROIDIAN_BUILD_IMAGE`)
 - Пользователь должен иметь доступ к Docker (`docker info` без sudo) **или**
   запускать сборку через `sudo`.

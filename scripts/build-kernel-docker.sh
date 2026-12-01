@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KERNEL_DIR="$ROOT/src/kernel/xiaomi/sm6150"
 PKG_DIR="$ROOT/build/packages"
-IMAGE="${DROIDIAN_BUILD_IMAGE:-quay.io/droidian/build-essential:trixie-amd64}"
+IMAGE="${DROIDIAN_BUILD_IMAGE:-quay.io/droidian/build-essential:current-amd64}"
 
 if [ ! -d "$KERNEL_DIR/.git" ]; then
     echo "Kernel tree not found. Run scripts/bootstrap-kernel.sh first."
@@ -40,7 +40,7 @@ type your password:
         -v "$PWD/build/packages:/buildd" \
         -v "$PWD/src/kernel/xiaomi/sm6150:/buildd/sources" \
         -w /buildd/sources -e RELENG_HOST_ARCH=arm64 \
-        quay.io/droidian/build-essential:trixie-amd64 bash
+        quay.io/droidian/build-essential:current-amd64 bash
 
 and, inside the container:
 
