@@ -1,0 +1,10 @@
+/etc/environment.d
+/etc/ofono/binder.d
+/etc/phosh
+/etc/udev/rules.d
+/usr/bin
+/usr/lib/droidian/device
+/usr/lib/systemd/system
+/usr/lib/systemd/user
+/usr/share/glib-2.0/schemas
+/var/lib/droidian

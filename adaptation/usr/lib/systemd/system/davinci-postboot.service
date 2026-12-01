@@ -1,0 +1,12 @@
+[Unit]
+Description=Script run after boot process (davinci)
+Requires=lxc@android.service
+
+[Service]
+Type=oneshot
+Environment=LAUNCHED_BY_SYSTEMD=1
+ExecStartPre=/bin/sleep 5
+ExecStart=/usr/bin/davinci-postboot.sh
+
+[Install]
+WantedBy=multi-user.target

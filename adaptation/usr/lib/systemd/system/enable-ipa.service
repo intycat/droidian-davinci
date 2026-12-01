@@ -1,0 +1,11 @@
+[Unit]
+Description=Enable IPA at boot
+After=android-mount.service
+Requires=android-mount.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'test -e /dev/ipa && echo 1 > /dev/ipa || true'
+
+[Install]
+WantedBy=local-fs.target

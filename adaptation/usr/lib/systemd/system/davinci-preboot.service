@@ -1,0 +1,9 @@
+[Unit]
+Description=Script run earlier in boot process (davinci)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/davinci-preboot.sh
+
+[Install]
+WantedBy=sysinit.target

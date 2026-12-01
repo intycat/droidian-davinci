@@ -1,0 +1,8 @@
+[Unit]
+Description=Davinci quirks
+
+[Service]
+ExecStart=/usr/bin/davinci-quirks.sh
+
+[Install]
+WantedBy=default.target

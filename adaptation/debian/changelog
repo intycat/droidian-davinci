@@ -1,0 +1,6 @@
+adaptation-xiaomi-davinci (0.1) unstable; urgency=medium
+
+  * Initial adaptation skeleton for Xiaomi Mi 9T / Redmi K20 (davinci).
+  * Targets Halium 11 / api30 (Android 11 vendor, MIUI 12.5.2.0).
+
+ -- davinci port <davinci@localhost>  Wed, 02 Dec 2026 00:00:00 +0000

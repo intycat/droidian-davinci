@@ -1,0 +1,13 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_installsystemd:
+	dh_installsystemd -padaptation-xiaomi-davinci-configs --name=enable-ipa enable-ipa.service --no-start
+	dh_installsystemd -padaptation-xiaomi-davinci-configs --name=davinci-preboot davinci-preboot.service --no-start
+	dh_installsystemd -padaptation-xiaomi-davinci-configs --name=davinci-postboot davinci-postboot.service --no-start
+
+override_dh_installsystemduser:
+	dh_installsystemduser -padaptation-xiaomi-davinci-configs --name=davinci-quirks davinci-quirks.service
+	dh_installsystemduser -padaptation-xiaomi-davinci-configs --name=mobile-quirks mobile-quirks.service

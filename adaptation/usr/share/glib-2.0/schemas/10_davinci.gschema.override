@@ -1,0 +1,8 @@
+[org.droidian.MobileSettings]
+touchpanel-double-tap-available = true
+
+[org.gnome.settings-daemon.plugins.power]
+ambient-brightness-points = {1: 1, 5: 3, 10: 5, 50: 8, 100: 10, 300: 15, 500: 20, 1000: 25, 2000: 30, 3000: 35, 6000: 45, 10000: 50, 20000: 75, 25000: 100}
+
+[eu.medesimo.Libdroid]
+backlight-max-alternate = 4095

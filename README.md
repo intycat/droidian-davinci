@@ -1,0 +1,119 @@
+# droidian-davinci
+
+Порт **Droidian** для Xiaomi Mi 9T / Redmi K20 (**davinci**, Qualcomm SM7150).
+
+> Статус: **scaffold / research**. Ядро ещё не собрано, на устройство ничего не
+> прошивалось. Всё, что помечено `TODO` или `verify`, нужно подтвердить на железе.
+
+## Выбранная стратегия (вариант B)
+
+| Слой | Решение | Почему |
+|---|---|---|
+| Halium / API | **Halium 11 / api30** | Последний официальный vendor davinci — Android 11 (MIUI 12.5.2.0) |
+| Ядро | **LineageOS `lineage-23.2`**, kernel 4.14 (`sm6150`) | Самое живое дерево, при этом vendor всё равно остаётся A11 |
+| Device tree / блобы | LineageOS davinci + MIUI 12.5.2.0 | Современный bring-up: UDFPS, моторчик камеры, дисплей |
+| Адаптация | форк `adaptation-droidian-miatoll` | Ближайший структурный референс (Xiaomi, 4.14, api29) |
+| Rootfs | `droidian-...-rootfs-api30-arm64` | Официально поддерживаемый api30 |
+
+Подробнее: [docs/decisions.md](docs/decisions.md).
+
+## Структура репозитория
+
+```
+docs/                 решения, инвентаризация устройства, заметки по порту
+kernel/overlay/       debian-пакетинг ядра + Droidian config fragments
+adaptation/           исходники adaptation-xiaomi-davinci (Debian source package)
+scripts/              сбор информации, bootstrap ядра, сборка
+src/                  внешние клоны (kernel, device tree) — в .gitignore
+```
+
+## Быстрый старт
+
+### 0. Требования к хосту
+
+- Linux x86_64, ~40+ ГБ свободного места (полный kernel build заметно больше)
+- `git`, `curl`, `python3`, `adb`, `fastboot`
+- Docker (образ `quay.io/droidian/build-essential:current-amd64`)
+- Пользователь должен иметь доступ к Docker (`docker info` без sudo) **или**
+  запускать сборку через `sudo`.
+
+Если `docker info` отвечает `permission denied`:
+
+```bash
+sudo usermod -aG docker "$USER"
+# перелогиниться, затем:
+docker info
+```
+
+Проверка:
+
+```bash
+./scripts/check-host.sh
+```
+
+### 1. Снять информацию с устройства
+
+Телефон сейчас на crDroid. Подключи по USB, включи отладку и выполни:
+
+```bash
+./scripts/collect-device-info.sh
+```
+
+Результат — в `device-info/`. Главное, что надо проверить:
+
+```bash
+grep -E 'ro\.vndk\.version|ro\.vendor\.build\.version\.sdk|ro\.board\.api_level' device-info/props.txt
+```
+
+Должно быть **30**. Если нет — стратегию api30 надо пересмотреть.
+
+### 2. Ядро
+
+Клон уже лежит в `src/kernel/xiaomi/sm6150` (lineage-23.2, shallow).
+Наложить пакетинг и фрагменты:
+
+```bash
+./scripts/bootstrap-kernel.sh
+```
+
+Собрать (Docker):
+
+```bash
+./scripts/build-kernel-docker.sh
+```
+
+Результат — `linux-*.deb` в `build/packages/`.
+
+### 3. Адаптация
+
+```bash
+cd adaptation
+dpkg-buildpackage -b -uc -us
+```
+
+или через `droidian-build-package` (см. [docs/adaptation.md](docs/adaptation.md)).
+
+### 4. Rootfs
+
+Пока вручную: recovery-zip `droidian-OFFICIAL-phosh-phone-rootfs-api30-arm64-*.zip`
++ собранный adaptation bundle. Инструкции: [docs/adaptation.md](docs/adaptation.md).
+
+## Открытые вопросы (проверить на устройстве)
+
+- [ ] `ro.vndk.version == 30` (а не 33/34 от какого-нибудь портированного vendor)
+- [ ] dynamic partitions / `super`: vendor физический или логический?
+- [ ] точный `datapart=` (номер раздела userdata)
+- [ ] путь к davinci DTB/DTBO в kernel-дереве
+- [ ] рабочий clang для 4.14-openela из набора Droidian
+- [ ] моторчик pop-up камеры: HAL или sysfs
+- [ ] UDFPS: реально ли завести под Halium
+
+## Полезные ссылки
+
+- Droidian porting guide: <https://github.com/droidian/porting-guide>
+- Droidian devices: <https://devices.droidian.org>
+- LineageOS davinci: <https://wiki.lineageos.org/devices/davinci/>
+- Kernel: <https://github.com/LineageOS/android_kernel_xiaomi_sm6150>
+- Device tree: <https://github.com/LineageOS/android_device_xiaomi_davinci>
+- miatoll reference: <https://github.com/droidian-devices/adaptation-droidian-miatoll>
+- postmarketOS mainline (для подсматривания железа): <https://wiki.postmarketos.org/wiki/Xiaomi_Mi_9T_/_Redmi_K20_(xiaomi-davinci)>

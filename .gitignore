@@ -1,0 +1,22 @@
+# External sources / build output (huge, never commit)
+/src/
+/build/
+/device-info/
+
+# Debian packaging artifacts
+*.deb
+*.ddeb
+*.dsc
+*.tar.*
+*.changes
+*.buildinfo
+*.build
+debian/.debhelper/
+debian/files
+debian/*.substvars
+debian/*.debhelper.log
+
+# Editor / OS noise
+.DS_Store
+*.swp
+*~

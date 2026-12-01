@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+
+include /usr/share/linux-packaging-snippets/kernel-snippet.mk
+
+# Qualcomm 4.14 vendor DTS is often newer than the in-tree dtc; use the
+# distro-provided device-tree-compiler. It is listed in DEB_TOOLCHAIN.
+BUILD_COMMAND := $(BUILD_COMMAND) DTC_EXT=/usr/bin/dtc
+
+%:
+	dh $@

@@ -1,0 +1,35 @@
+Source: adaptation-xiaomi-davinci
+Maintainer: davinci port <davinci@localhost>
+Section: metapackages
+Priority: optional
+Build-Depends: debhelper (>= 13),
+               debhelper-compat (= 13)
+Standards-Version: 4.5.0.3
+Vcs-Browser: https://github.com/your/droidian-davinci
+Vcs-Git: https://github.com/your/droidian-davinci.git
+
+Package: adaptation-xiaomi-davinci
+Architecture: all
+Depends: ${misc:Depends},
+         adaptation-hybris-api30-phone,
+         linux-bootimage-xiaomi-davinci,
+         adaptation-xiaomi-davinci-configs (= ${binary:Version}),
+         mobile-power-saver,
+         droidian-quirks-firefox-gpu
+Description: Droidian adaptation for Xiaomi Mi 9T / Redmi K20 - metapackage
+ Davinci (Xiaomi Mi 9T / Redmi K20) api30 adaptation metapackage.
+
+Package: adaptation-xiaomi-davinci-configs
+Architecture: all
+Depends: ${misc:Depends},
+         apt-transport-droidian (>= 1.1.0)
+Description: Droidian adaptation for Xiaomi Mi 9T / Redmi K20 - configurations
+ udev rules, systemd units, quirks scripts, phosh configuration and Droidian
+ device flags for the Xiaomi Mi 9T / Redmi K20.
+
+Package: adaptation-xiaomi-davinci-android
+Architecture: all
+Depends: ${misc:Depends}
+Description: Droidian adaptation for Xiaomi Mi 9T / Redmi K20 - Android overlays
+ Overlays for droid-system-overlay / droid-vendor-overlay used to adjust the
+ Android vendor image at runtime. Currently a placeholder for davinci.
