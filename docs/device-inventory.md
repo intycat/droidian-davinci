@@ -23,15 +23,30 @@
 # 1. API vendor'а. Должно быть 30.
 grep -E 'ro\.vndk\.version|ro\.vendor\.build\.version\.sdk|ro\.board\.api_level' device-info/props.txt
 
-# 2. Dynamic partitions?
-grep -E 'dynamic_partitions|slot_suffix|treble' device-info/cmdline.txt device-info/props.txt
+# 2. Dynamic partitions? (обычные или retrofit)
+grep -E 'dynamic_partitions|slot_suffix|super_partition' device-info/cmdline.txt device-info/props.txt
 
 # 3. Где userdata (для datapart=)
 grep userdata device-info/partitions.txt
 
-# 4. Vendor: физический или из super?
+# 4. Vendor: физический или из super/dm?
 grep -E ' /(vendor|system|product|odm) ' device-info/mounts.txt
+
+# 5. Есть ли отдельный super и mapper-устройства?
+cat device-info/super.txt
 ```
+
+### Как читать результат
+
+- `/vendor` смонтирован с `/dev/block/by-name/vendor` или `/dev/block/mmcblk0p*`
+  → vendor **физический**, Halium смонтирует его штатно.
+- `/vendor` смонтирован с `/dev/block/dm-*` или `/dev/block/mapper/*`
+  → vendor **логический**. Если при этом есть `/dev/block/by-name/super`,
+  Halium 11 справится через `parse-android-dynparts`. Если `super` нет, а
+  `ro.boot.dynamic_partitions=true` — это **retrofit**-схема LOS 20+; для
+  Droidian нужно сначала вернуть стоковую MIUI A11 (см. `docs/decisions.md`).
+- `ro.boot.slot_suffix` пустой → устройство A-only, `FLASH_IS_AONLY=1`
+  и `FLASH_IS_LEGACY_DEVICE=1` в kernel-info.mk корректны.
 
 ## Ожидаемые значения (davinci)
 

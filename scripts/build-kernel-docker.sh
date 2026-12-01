@@ -21,7 +21,30 @@ if ! docker info >/dev/null 2>&1; then
     if sudo -n docker info >/dev/null 2>&1; then
         DOCKER=(sudo docker)
     else
-        echo "Docker is not accessible. Add your user to the 'docker' group or run this script with sudo."
+        cat >&2 <<'EOF'
+Docker is not accessible for this user.
+
+Fix it once with:
+    sudo usermod -aG docker "$USER"
+then log out and back in (or restart the session) and verify with:
+    docker info
+
+Alternatively, run the build manually with sudo in a terminal where you can
+type your password:
+
+    sudo docker run --rm \
+        -v "$PWD/build/packages:/buildd" \
+        -v "$PWD/src/kernel/xiaomi/sm6150:/buildd/sources" \
+        -w /buildd/sources -e RELENG_HOST_ARCH=arm64 \
+        quay.io/droidian/build-essential:current-amd64 bash
+
+and, inside the container:
+
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update && apt-get install -y linux-packaging-snippets
+    rm -f debian/control && debian/rules debian/control
+    releng-build-package
+EOF
         exit 1
     fi
 fi
@@ -42,6 +65,8 @@ echo "  packages: $PKG_DIR"
         export DEBIAN_FRONTEND=noninteractive
         apt-get update
         apt-get install -y linux-packaging-snippets
+        # Git may refuse the bind mount as "dubious ownership".
+        git config --global --add safe.directory /buildd/sources
         # Regenerate control from kernel-info.mk (per Droidian porting guide).
         rm -f debian/control
         debian/rules debian/control

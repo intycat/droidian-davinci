@@ -53,7 +53,7 @@ crDroid/DerpFest/PixelOS почти всегда форкают LOS device tree 
 
 ## 4. Dynamic partitions
 
-В LOS 20+ у davinci включены retrofit dynamic partitions:
+В LOS 20+ у davinci включены **retrofit** dynamic partitions — это важный нюанс:
 
 ```
 BOARD_SUPER_PARTITION_BLOCK_DEVICES := cust system vendor
@@ -61,19 +61,39 @@ BOARD_SUPER_PARTITION_METADATA_DEVICE := system
 BOARD_SUPER_PARTITION_SIZE := 6442450944
 ```
 
-То есть vendor может оказаться **логическим** разделом внутри `super`.
-Это надо проверить на устройстве (`/dev/block/by-name`, `mount`, `ro.boot.dynamic_partitions`)
-и понять, как его монтирует Halium. У Droidian есть api30-устройства с
-dynamic partitions (например, Sony Xperia 5 / bahamut), так что это решаемо,
-но потребует внимания при установке.
+То есть это не «обычный» `super`-раздел, а супер-раздел, собранный из
+физических `cust` + `system` + `vendor`, с метаданными в `system`. После
+установки LOS 20+/crDroid физический `vendor` больше не содержит файловую
+систему — он является частью пула, а `/vendor` монтируется как
+`/dev/block/dm-*` (device-mapper).
 
-Порядок установки, скорее всего:
+Halium 11 умеет работать с dynamic partitions через
+[`parse-android-dynparts`](https://github.com/droidian/parse-android-dynparts),
+но его initramfs-хук ищет один `/dev/disk/by-partlabel/super`. Для
+retrofit-схемы (super из нескольких физических разделов) это не гарантирует
+работу: метаданные лежат в `system`, а не в отдельном `super`.
 
-1. Стоковая MIUI 12.5.2.0 (A11) → физический vendor;
-2. Проверочный LOS 23.2 (для валидации железа и снятия props);
-3. Droidian + adaptation.
+### Рекомендуемый путь для davinci
 
-Точный порядок и необходимость `fastboot wipe-super` — TODO.
+Перед установкой Droidian вернуть **стоковую MIUI 12.5.2.0 (A11)** fastboot-ром.
+Она восстанавливает исходную таблицу разделов: `cust`, `system`, `vendor`
+снова физические, `vendor` содержит блобы. Droidian не использует `system`
+раздел (его Android system image живёт в userdata), поэтому dynamic
+partitions ему не нужны.
+
+Порядок:
+
+1. Fastboot ROM MIUI 12.5.2.0 (A11) → физический vendor, чистый раздел.
+2. Проверить `ro.vndk.version=30` и что `/vendor` — не `dm-*`.
+3. Прошить Droidian boot/rootfs + adaptation.
+
+Альтернатива, если хочется остаться на LOS 20+/crDroid: патчить initramfs
+Halium под retrofit (парсить метаданные из `system`, создавать dm-linear
+по `cust/system/vendor`). Это отдельная нетривиальная работа; начинать с неё
+не стоит.
+
+Точный порядок установки и необходимость `fastboot wipe-super` — TODO после
+дампa `device-info/`.
 
 ## 5. Что НЕ выбрано
 
