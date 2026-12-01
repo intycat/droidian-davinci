@@ -78,6 +78,9 @@ FLASH_INFO_MANUFACTURER =
 FLASH_INFO_MODEL =
 # Verified against /proc/cpuinfo dumps for SM7150 Xiaomi devices.
 FLASH_INFO_CPU = Qualcomm Technologies, Inc SM7150
+# fastboot "product" values: Mi 9T / Redmi K20 are both davinci, the Indian
+# Redmi K20 reports davinciin. flash_all.sh refuses to flash anything else.
+FLASH_INFO_DEVICE_IDS = davinci davinciin
 
 ########################################################################
 # Kernel build settings

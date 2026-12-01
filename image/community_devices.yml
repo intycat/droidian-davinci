@@ -1,0 +1,21 @@
+# Community device entry for the Droidian image builder.
+#
+# This file is copied into a checkout of droidian-images/droidian (see
+# scripts/build-image-docker.sh), where it takes precedence over the
+# upstream devices.yml.
+#
+# type: image  -> fastboot-flashable image with an LVM userdata partition
+# use_internal_repository: the build script drops our freshly built
+# linux-bootimage + adaptation .debs into the image's local apt repository
+# (droidian-images/droidian/apt), so the image does not need a public repo.
+xiaomi_davinci:
+  type: image
+  arch: arm64
+  edition: phosh
+  variant: phone
+  apilevel: 30
+  use_internal_repository: true
+
+  packages:
+    - adaptation-xiaomi-davinci
+    - adaptation-xiaomi-davinci-configs

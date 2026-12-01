@@ -49,6 +49,8 @@ echo "  packages: $OUT"
             build-essential debhelper dpkg-dev fakeroot
         dpkg-buildpackage -b -uc -us
         cp -v /buildd/*.deb /buildd/out/
+        # Keep the bind-mounted source tree free of debhelper leftovers.
+        debian/rules clean
     '
 
 echo
