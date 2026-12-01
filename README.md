@@ -2,8 +2,9 @@
 
 Порт **Droidian** для Xiaomi Mi 9T / Redmi K20 (**davinci**, Qualcomm SM7150).
 
-> Статус: **scaffold / research**. Ядро ещё не собрано, на устройство ничего не
-> прошивалось. Всё, что помечено `TODO` или `verify`, нужно подтвердить на железе.
+> Статус: **ядро и адаптация собираются, образ собирается**. На устройство
+> ничего не прошивалось. Всё, что помечено `TODO` или `verify`, нужно
+> подтвердить на железе.
 
 ## Выбранная стратегия (вариант B)
 
@@ -23,8 +24,9 @@
 docs/                 решения, инвентаризация устройства, заметки по порту
 kernel/overlay/       debian-пакетинг ядра + Droidian config fragments
 adaptation/           исходники adaptation-xiaomi-davinci (Debian source package)
-scripts/              сбор информации, bootstrap ядра, сборка
-src/                  внешние клоны (kernel, device tree) — в .gitignore
+image/                community_devices.yml для droidian-images
+scripts/              сбор информации, bootstrap ядра, сборка пакетов и образа
+src/                  внешние клоны (kernel, droidian-images) — в .gitignore
 ```
 
 ## Быстрый старт
@@ -88,16 +90,20 @@ grep -E 'ro\.vndk\.version|ro\.vendor\.build\.version\.sdk|ro\.board\.api_level'
 ### 3. Адаптация
 
 ```bash
-cd adaptation
-dpkg-buildpackage -b -uc -us
+./scripts/build-adaptation-docker.sh
 ```
 
-или через `droidian-build-package` (см. [docs/adaptation.md](docs/adaptation.md)).
+Результат — `adaptation-xiaomi-davinci*.deb` в `build/packages/`
+(через `dpkg-buildpackage` в официальном контейнере).
 
-### 4. Rootfs
+### 4. Образ
 
-Пока вручную: recovery-zip `droidian-OFFICIAL-phosh-phone-rootfs-api30-arm64-*.zip`
-+ собранный adaptation bundle. Инструкции: [docs/adaptation.md](docs/adaptation.md).
+```bash
+./scripts/build-image-docker.sh
+```
+
+Fastboot-образ (LVM + rootfs + наша адаптация) в `build/images/`.
+Прошивка и требования — [docs/image.md](docs/image.md).
 
 ## Открытые вопросы (проверить на устройстве)
 

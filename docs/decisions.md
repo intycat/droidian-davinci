@@ -95,7 +95,24 @@ Halium под retrofit (парсить метаданные из `system`, со�
 Точный порядок установки и необходимость `fastboot wipe-super` — TODO после
 дампa `device-info/`.
 
-## 5. Что НЕ выбрано
+## 5. Почему fastboot-образ, а не recovery-zip
+
+Официальный generic `rootfs-api30` zip ставится из TWRP: он кладёт
+`rootfs.img` **файлом** в `/data` и создаёт симлинк `android-rootfs.img`.
+Это рабочий путь, но у davinci `recovery` — отдельный раздел всего 64 MiB,
+и держать TWRP ради установки неудобно.
+
+`scripts/build-image-docker.sh` собирает штатный fastboot-образ
+(`type: image`): LVM-группа `droidian` на разделе `userdata`
+(`droidian-rootfs`, `-persistent`, `-reserved`), поддерживается FDE.
+Прошивка — `flash_all.sh`, recovery не нужен. Наш `boot.img` содержит
+`droidian.lvm.prefer`.
+
+Важно: образ пишет только `boot`, `dtbo`, `vbmeta`, `userdata`.
+`vendor`/`super` не трогаются — поэтому перед установкой нужен stock
+vendor Android 11 (см. п. 4).
+
+## 6. Что НЕ выбрано
 
 - **Halium 13 / api33** — нет A13 vendor'а; гибридные HyperOS-порты с чужим
   vendor'ом не годятся как база.

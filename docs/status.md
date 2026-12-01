@@ -3,7 +3,7 @@
 ## Milestones
 
 - [ ] **M0. Инвентаризация** — снят `device-info/`, подтверждён `ro.vndk.version == 30`
-- [ ] **M1. Ядро собирается** — `linux-*.deb` собраны, boot.img получен
+- [x] **M1. Ядро собирается** — `linux-*.deb` собраны, boot.img получен, DTBO проверен
 - [ ] **M2. Boot в Halium** — устройство доходит до initramfs / USB-сети / логов
 - [ ] **M3. Vendor смонтирован** — `lxc@android` стартует, `lxc-checkconfig` ок
 - [ ] **M4. Phosh** — графическая сессия, touch, экран
@@ -41,3 +41,30 @@
 - Устройство сейчас на crDroid; ADB пока не подключён.
 - Docker-демон работает, но `kptmx` не в группе `docker`; сборка ядра
   заблокирована до `sudo usermod -aG docker kptmx` + перелогина.
+
+### 2026-12-02 (продолжение)
+
+- Перешли на официальный контейнер `quay.io/droidian/build-essential`.
+  Старый `trixie-amd64` не подходит: просроченный keyring Droidian и мёртвые
+  сторонние репозитории. `current-amd64` (Debian 13, snapshot 101) обновляется.
+- **Ядро собрано.** `linux-image`, `linux-headers`, `linux-bootimage` для
+  `4.14-357-xiaomi-davinci`; сборка шла в `current-amd64` с
+  `DEB_BUILD_OPTIONS=parallel`.
+- Проверка артефактов:
+  - `boot.img`: header v2, page 4096, kernel 18 MB, ramdisk 17 MB,
+    cmdline с нашими `console=tty0`, `droidian.lvm.prefer` и v4l2loopback;
+  - `dtbo.img`: 3 записи (`board-id` 0x27/0x28/0x29 = davinci,
+    davinci_m0a, davinci_m0b), 742 KiB;
+  - base dtb в boot.img — `Qualcomm Technologies, Inc. SDMMAGPIE SoC`;
+  - `vbmeta.img` — 4 KiB, AVB отключён;
+  - `flash-bootimage` конфиг: `DEVICE_IS_AB=no`, target
+    `/dev/disk/by-partlabel/{boot,dtbo,vbmeta}`.
+- Добавлен `FLASH_INFO_DEVICE_IDS = davinci davinciin`, иначе
+  `flash_all.sh` не находит устройство.
+- **Адаптация собрана**: `adaptation-xiaomi-davinci`,
+  `-configs`, `-android` (0.1).
+- Добавлены `image/community_devices.yml` и
+  `scripts/build-image-docker.sh`: сборка fastboot-образа официальным
+  `rootfs-builder` (debos), наши `.deb` инжектятся через локальный apt-репозиторий.
+- Скачан официальный `rootfs-builder:current-amd64`; идёт сборка образа.
+- ADB по-прежнему недоступен, устройство не подключено.

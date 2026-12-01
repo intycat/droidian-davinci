@@ -62,36 +62,22 @@ adaptation/
 ## Сборка
 
 ```bash
-cd adaptation
-dpkg-buildpackage -b -uc -us
+./scripts/build-adaptation-docker.sh
 ```
 
-или через Droidian tooling (рекомендуется, сам генерирует changelog/подпись):
-
-```bash
-git clone https://github.com/droidian-releng/droidian-build-tools
-droidian-build-tools/bin/droidian-build-package
-```
-
-Для `droidian-build-package` нужен git-репозиторий и файл
-`droidian/device-info` (см. `droidian-new-device`). Пока проще собрать
-`dpkg-buildpackage` в Docker-контейнере Droidian.
+Скрипт собирает source package через `dpkg-buildpackage` в официальном
+контейнере `quay.io/droidian/build-essential:current-amd64` и складывает
+`.deb` в `build/packages/`.
 
 ## Установка для первых тестов
 
-Самый быстрый путь — recovery-zip:
+Стандартный путь — fastboot-образ, который собирает
+`./scripts/build-image-docker.sh`: адаптация и ядро устанавливаются в rootfs
+на этапе сборки, ничего докладывать на устройстве не нужно. Подробности:
+[docs/image.md](image.md).
 
-1. Скачать `droidian-OFFICIAL-phosh-phone-rootfs-api30-arm64-*.zip`.
-2. Собрать `adaptation-*.deb`.
-3. На устройстве:
-   ```bash
-   package-sideload-create adaptation-xiaomi-davinci.zip \
-       adaptation-xiaomi-davinci adaptation-xiaomi-davinci-configs
-   ```
-4. Из TWRP sideload'ить rootfs, затем adaptation zip.
-
-Для постоянной установки — fastboot-образ через `droidian-images` CI
-(см. `rootfs-creation.md` и `host-package-repo.md` в porting guide).
+Recovery-zip (TWRP + `package-sideload-create`) остаётся запасным вариантом:
+`rootfs.img` там живёт файлом в `/data`, и образ не использует LVM.
 
 ## Референсы
 

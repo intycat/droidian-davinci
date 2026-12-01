@@ -76,6 +76,19 @@ EOF
 fi
 
 echo "Using image definitions: $SRC"
+
+if [ ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]; then
+    cat >&2 <<'EOF'
+No aarch64 binfmt handler found. The amd64 builder needs qemu-user-static on
+the host to bootstrap and run the arm64 rootfs. Register it once with:
+
+    docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+
+Then rerun this script.
+EOF
+    exit 1
+fi
+
 install -d "$OUT" "$SRC/apt"
 install -m 644 "$ROOT/image/community_devices.yml" "$SRC/community_devices.yml"
 
@@ -120,10 +133,12 @@ echo "  output:   $OUT"
         debos --disable-fakemachine generated/droidian.yaml
     "
 
+# debos writes non-chroot artifacts (the zip) into its working directory,
+# which is the image definitions checkout.
+if compgen -G "$SRC/out/*.zip" >/dev/null; then
+    cp -v "$SRC"/out/*.zip "$OUT/"
+fi
+
 echo
 echo "Done. Images:"
 ls -lh "$OUT"/*.zip 2>/dev/null | sed 's/^/  /' || true
-if compgen -G "$SRC/out/*.zip" >/dev/null; then
-    echo "  (debos also left output in $SRC/out)"
-    ls -lh "$SRC/out"/*.zip | sed 's/^/  /'
-fi
