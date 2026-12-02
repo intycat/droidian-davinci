@@ -4,7 +4,7 @@
 
 - [ ] **M0. Инвентаризация** — снят `device-info/`, подтверждён `ro.vndk.version == 30`
 - [x] **M1. Ядро собирается** — `linux-*.deb` собраны, boot.img получен, DTBO проверен
-- [ ] **M2. Boot в Halium** — устройство доходит до initramfs / USB-сети / логов
+- [x] **M2. Boot в Halium** — устройство доходит до initramfs / USB-сети / логов
 - [ ] **M3. Vendor смонтирован** — `lxc@android` стартует, `lxc-checkconfig` ок
 - [ ] **M4. Phosh** — графическая сессия, touch, экран
 - [ ] **M5. Сеть** — Wi-Fi
@@ -126,3 +126,26 @@
   `scripts/fetch-miui-rom.sh`: качает чанками по 16 МБ через Range,
   чередует `cdnorg`/`bn`, продолжает с текущего размера. Команда
   зафиксирована в `docs/image.md`.
+
+### 2026-12-02 (первый boot на железе)
+
+- Собранный `boot.img` загружен без записи в разделы:
+  `fastboot boot build/test/boot.img` → `OKAY`.
+- Kernel стартовал (`Linux (none) 4.14-357-xiaomi-davinci #1 SMP PREEMPT
+  aarch64`), Halium initrd поднял RNDIS и telnet.
+- Сеть: хост `192.168.2.70/24`, устройство `192.168.2.15` (telnet, без SSH,
+  пароль не нужен — сразу root). Для доступа добавлен
+  `scripts/halium-console.py`.
+- USB-гаджет представляется как `Halium initrd` / `Failed to boot` — это
+  штатное поведение initrd, когда не найден rootfs.
+- Причина: в `userdata` (`sda32`) нет LVM-разметки Droidian
+  (`lvm pvscan` → `No matching physical volumes found`), образ ещё не
+  прошивался. `root=PARTUUID=3f3d47bc…` в cmdline указывает на `system`,
+  но `droidian.lvm.prefer` заставляет initrd сначала искать VG `droidian`.
+- Физический `vendor` (`sda23`) не содержит рабочего A11: ext4 монтируется,
+  но корневой каталог разрушен super-метаданными crDroid
+  (`htree_dirblock_to_tree: bad entry in directory`). Подтверждает
+  необходимость стока A11.
+- ROM `V12.1.4.0.RFJMIXM` скачан и проверен: все 77 файлов из
+  `md5sum.xml` совпали. `anti_version.txt=1`, на устройстве `anti=1` —
+  anti-rollback не блокирует.

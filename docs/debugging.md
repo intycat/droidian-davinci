@@ -12,6 +12,14 @@
 Признаки прогресса: USB-гаджет (`lsusb` на хосте), SSH по RNDIS
 (`ssh droidian@10.15.19.82`, пароль `1234`), telnet `192.168.2.15`.
 
+Проверено на davinci: при пустом `userdata` initrd поднимает telnet
+(`192.168.2.15`, root без пароля), а USB-гаджет называется
+`Halium initrd` / `Failed to boot`. Команды можно выполнять с хоста:
+
+```bash
+./scripts/halium-console.py "uname -a" "lvm pvscan" "dmesg | tail"
+```
+
 ## Если не грузится
 
 ### Нет USB-сети
