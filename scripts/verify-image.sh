@@ -2,6 +2,9 @@
 # Inspect a built Droidian fastboot image without flashing it.
 #
 #   ./scripts/verify-image.sh build/images/droidian-...zip
+#
+# The userdata image contains an LVM physical volume, so the rootfs is
+# inspected through a privileged container (loop device + LVM activation).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,7 +36,7 @@ CONF="$WORK/zip/data/device-configuration.conf"
 
 echo
 echo "== flash configuration"
-for key in FLASH_BOOTIMAGE DEVICE_IS_AB DEVICE_IS_LEGACY \
+for key in FLASH_BOOTIMAGE USERDATA_FLASHING_METHOD DEVICE_IS_AB \
            BOOTIMAGE_SLOT_A DTBO_SLOT_A VBMETA_SLOT_A INFO_CPU \
            EXTRA_INFO_DEVICE_IDS EXTRA_KERNEL_BASE_VERSION; do
     value=$(grep -E "^${key}=" "$CONF" | tail -n 1 | cut -d= -f2- || true)
@@ -52,13 +55,9 @@ path = sys.argv[1]
 data = open(path, "rb").read()
 assert data[:8] == b"ANDROID!", "not an Android boot image"
 fields = struct.unpack_from("<IIIIIIIIII", data, 8)
-ksize, raddr, rsize, _, ssize, _, _, pagesize, hver, _ = (
-    fields[0], fields[1], fields[2], fields[3], fields[4],
-    fields[5], fields[6], fields[7], fields[8], fields[9],
-)
+ksize, raddr, rsize, _, ssize, _, _, pagesize, hver, _ = fields
 cmdline = data[64:64 + 512].split(b"\0")[0].decode(errors="replace")
-off = 1632
-dtb_size = struct.unpack_from("<I", data, off + 16)[0]
+dtb_size = struct.unpack_from("<I", data, 1632 + 16)[0]
 print(f"  header v{hver}, page size {pagesize}")
 print(f"  kernel {ksize} B, ramdisk {rsize} B, dtb {dtb_size} B")
 print(f"  cmdline: {cmdline}")
@@ -82,16 +81,41 @@ assert count == 3, "expected davinci + davinci_m0a + davinci_m0b"
 PY
 
 echo
-echo "== userdata / rootfs"
-"${DOCKER[@]}" run --rm -v "$WORK:/w" "$ROOTFS_IMAGE" bash -lc '
-    set -e
-    simg2img /w/zip/data/userdata.img /w/userdata.raw
-    debugfs -R "cat /var/lib/dpkg/status" /w/userdata.raw > /w/status 2>/dev/null
-    debugfs -R "ls -l /boot" /w/userdata.raw > /w/bootls 2>/dev/null
-' >/dev/null
+echo "== userdata / rootfs (LVM)"
+# A privileged container gets a snapshot of the host /dev, so make sure the
+# loop nodes exist before losetup needs them.
+"${DOCKER[@]}" run --rm --privileged \
+    -v "$WORK:/w" \
+    --security-opt seccomp:unconfined \
+    "$ROOTFS_IMAGE" bash -lc '
+        set -e
+        [ -e /dev/loop-control ] || mknod /dev/loop-control c 10 237
+        for i in 0 1 2 3 4 5 6 7; do
+            [ -e "/dev/loop$i" ] || mknod "/dev/loop$i" b 7 "$i"
+        done
+
+        simg2img /w/zip/data/userdata.img /w/userdata.raw
+        DEV=$(losetup -f)
+        losetup "$DEV" /w/userdata.raw
+        cleanup() {
+            vgchange -an droidian >/dev/null 2>&1 || true
+            losetup -d "$DEV" >/dev/null 2>&1 || true
+        }
+        trap cleanup EXIT
+
+        vgscan --mknodes >/dev/null
+        vgchange -ay droidian >/dev/null
+        LV=$(readlink -f /dev/droidian/droidian-rootfs)
+        [ -b "$LV" ] || { echo "droidian-rootfs LV not found" >&2; exit 1; }
+
+        debugfs -R "cat /var/lib/dpkg/status" "$LV" > /w/status 2>/dev/null
+        debugfs -R "ls -l /boot" "$LV" > /w/bootls 2>/dev/null
+        debugfs -R "cat /etc/hostname" "$LV" > /w/hostname 2>/dev/null || true
+    '
 
 for pkg in adaptation-xiaomi-davinci adaptation-xiaomi-davinci-configs \
-           linux-bootimage-xiaomi-davinci adaptation-hybris-api30-phone; do
+           linux-bootimage-xiaomi-davinci android-system-gsi-30 \
+           adaptation-hybris-api30-phone; do
     status=$(awk -v p="$pkg" '
         /^Package: / { cur = $2 }
         /^Status: / && cur == p { print $4 }

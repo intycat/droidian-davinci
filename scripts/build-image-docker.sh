@@ -119,19 +119,32 @@ echo "  output:   $OUT"
 # Mirrors the official porting guide invocation: debos needs a privileged
 # container with the host /dev and cgroups to create and mount the LVM
 # userdata image.
+#
+# A privileged container gets a snapshot of the host /dev taken when it
+# starts. On hosts where udev only creates /dev/loopN on demand, the loop
+# block nodes can be missing and genimage.sh then fails with
+#   losetup: /dev/loop0: failed to set up loop device: No such file or directory
+# because `losetup -f` still reports loop0 from sysfs. Create the nodes
+# ourselves (mknod is allowed in a privileged container).
 "${DOCKER[@]}" run --rm --privileged \
     -v "$OUT:/buildd/out" \
     -v /dev:/host-dev \
     -v /sys/fs/cgroup:/sys/fs/cgroup \
     -v "$SRC:/buildd/sources" \
+    -e DEVICE="$DEVICE" \
+    -e DROIDIAN_VERSION="$VERSION" \
     --security-opt seccomp:unconfined \
     --cgroupns host \
-    "$ROOTFS_IMAGE" /bin/sh -c "
+    "$ROOTFS_IMAGE" bash -lc '
         set -e
+        [ -e /dev/loop-control ] || mknod /dev/loop-control c 10 237
+        for i in 0 1 2 3 4 5 6 7; do
+            [ -e "/dev/loop$i" ] || mknod "/dev/loop$i" b 7 "$i"
+        done
         cd /buildd/sources
-        DROIDIAN_VERSION='$VERSION' ./generate_device_recipe.py '$DEVICE' arm64 phosh phone 30
+        ./generate_device_recipe.py "$DEVICE" arm64 phosh phone 30
         debos --disable-fakemachine generated/droidian.yaml
-    "
+    '
 
 # debos writes non-chroot artifacts (the zip) into its working directory,
 # which is the image definitions checkout.
