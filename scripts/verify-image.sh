@@ -90,7 +90,7 @@ echo "== userdata / rootfs (LVM)"
     "$ROOTFS_IMAGE" bash -lc '
         set -e
         [ -e /dev/loop-control ] || mknod /dev/loop-control c 10 237
-        for i in 0 1 2 3 4 5 6 7; do
+        for i in $(seq 0 15); do
             [ -e "/dev/loop$i" ] || mknod "/dev/loop$i" b 7 "$i"
         done
 

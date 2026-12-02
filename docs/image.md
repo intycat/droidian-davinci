@@ -31,15 +31,15 @@
 A11 fastboot-ром `V12.1.4.0.RFJMIXM` (2.94 ГБ):
 
 ```bash
-mkdir -p build/rom && cd build/rom
-curl -L -C - -A 'Mozilla/5.0' -O \
-  "https://cdnorg.d.miui.com/V12.1.4.0.RFJMIXM/davinci_global_images_V12.1.4.0.RFJMIXM_20210727.0000.00_11.0_global_9ce20c36aa.tgz"
-tar -xzf davinci_global_images_V12.1.4.0.RFJMIXM_*.tgz
-cd davinci_global_images_V12.1.4.0.RFJMIXM_*/
+./scripts/fetch-miui-rom.sh            # build/rom/davinci_global_V12.1.4.0.RFJMIXM.tgz
+tar -xzf build/rom/davinci_global_V12.1.4.0.RFJMIXM.tgz -C build/rom
+cd build/rom/davinci_global_images_V12.1.4.0.RFJMIXM_*/
 ```
 
 `bigota.d.miui.com` может отдавать 403 (Akamai, зависит от сети) — зеркала
-`cdnorg.d.miui.com` и `bn.d.miui.com` работают.
+`cdnorg.d.miui.com` и `bn.d.miui.com` работают. CDN и локальный DNS рвут
+длинные соединения, поэтому скрипт качает чанками по 16 МБ с Range,
+переключается между зеркалами и продолжает с текущего размера файла.
 
 Прошивка (стирает userdata, загрузчик не блокирует):
 

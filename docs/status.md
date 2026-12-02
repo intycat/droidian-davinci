@@ -108,3 +108,21 @@
   Для автоопределения нужно пересобрать ядро и образ.
 - На железе ничего не проверялось: устройство не подключено, vendor mount
   и загрузка Halium не подтверждены.
+
+### 2026-12-02 (device-info + CI)
+
+- ADB заработал после включения отладки. `device-info/` снят, см.
+  `docs/decisions.md`: vendor — логический `dm-1` (crDroid A16),
+  `ro.vndk.version` пустой → сток A11 обязателен.
+- Локальная пересборка ядра остановлена по просьбе пользователя: сначала
+  тестируем уже собранный образ (у него пустой `EXTRA_INFO_DEVICE_IDS`,
+  `flash_all.sh` спросит устройство вручную).
+- Добавлен GitHub Actions workflow (`.github/workflows/build.yml`):
+  kernel + adaptation параллельно, затем image в privileged-контейнере
+  с qemu binfmt; артефакты `kernel-debs`, `adaptation-debs`, `droidian-image`.
+  Документация — `docs/ci.md`.
+- `cdnorg.d.miui.com` рвёт соединение на ~300 МБ (`curl` exit 56),
+  `wget -c` тоже падает (exit 4, потеря DNS/маршрута). Добавлен
+  `scripts/fetch-miui-rom.sh`: качает чанками по 16 МБ через Range,
+  чередует `cdnorg`/`bn`, продолжает с текущего размера. Команда
+  зафиксирована в `docs/image.md`.

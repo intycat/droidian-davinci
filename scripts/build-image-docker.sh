@@ -137,8 +137,10 @@ echo "  output:   $OUT"
     --cgroupns host \
     "$ROOTFS_IMAGE" bash -lc '
         set -e
+        # Free loop numbers may be above 7 on CI runners where snap already
+        # holds loop0..loopN, so pre-create a wider range.
         [ -e /dev/loop-control ] || mknod /dev/loop-control c 10 237
-        for i in 0 1 2 3 4 5 6 7; do
+        for i in $(seq 0 15); do
             [ -e "/dev/loop$i" ] || mknod "/dev/loop$i" b 7 "$i"
         done
         cd /buildd/sources

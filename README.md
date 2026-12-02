@@ -105,10 +105,16 @@ grep -E 'ro\.vndk\.version|ro\.vendor\.build\.version\.sdk|ro\.board\.api_level'
 Fastboot-образ (LVM + rootfs + наша адаптация) в `build/images/`.
 Прошивка и требования — [docs/image.md](docs/image.md).
 
+### 5. Сборка в GitHub Actions (если локально долго)
+
+Ядро + адаптация + образ собираются workflow
+[`.github/workflows/build.yml`](.github/workflows/build.yml); результат —
+артефакт `droidian-image`. Подробности: [docs/ci.md](docs/ci.md).
+
 ## Открытые вопросы (проверить на устройстве)
 
-- [ ] `ro.vndk.version == 30` (а не 33/34 от какого-нибудь портированного vendor)
-- [ ] dynamic partitions / `super`: vendor физический или логический?
+- [x] `ro.vndk.version == 30` — на crDroid пустой (A16 vendor), нужен сток A11
+- [x] dynamic partitions: vendor логический (`dm-1`), после стока должен стать физическим
 - [ ] автоопределение `userdata` в Halium (резерв: `set-datapart.sh`)
 - [ ] путь к davinci DTB/DTBO в kernel-дереве
 - [ ] рабочий clang для 4.14-openela из набора Droidian
