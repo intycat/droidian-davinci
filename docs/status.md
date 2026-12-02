@@ -89,3 +89,22 @@
   пересборка ядра и образа.
 - Мелочь: файлы в клоне ядра после сборки в контейнере принадлежат root —
   перед повторным bootstrap делаем `chown -R 1000:1000` из контейнера.
+
+### 2026-12-02 (первый образ собран)
+
+- `scripts/build-image-docker.sh` успешно собрал
+  `droidian-UNOFFICIAL-phosh-phone-xiaomi_davinci-api30-arm64-101_20261202.zip`
+  (1.6 ГБ): 1294 пакета, `adaptation-xiaomi-davinci`/`-configs` 0.1,
+  `android-system-gsi-30` 11.0.0+r47, Phosh phone.
+- `verify-image.sh` подтвердил: `boot.img` (header v2, cmdline с
+  `console=tty0`/`droidian.lvm.prefer`/v4l2loopback), `dtbo.img` (3 записи),
+  LVM-образ (`droidian-rootfs` 4.23 GiB + persistent 128M + reserved 32M),
+  `device-configuration.conf` с корректными слотами A-only.
+- Найдено и исправлено в verifier: без udev внутри контейнера
+  `/dev/mapper` узлы не появляются; нужен второй `vgscan --mknodes`
+  **после** `vgchange -ay`.
+- Образ прошиваемый, но `EXTRA_INFO_DEVICE_IDS` пуст (ядро собрано до
+  bootstrap): `flash_all.sh` предложит выбрать fastboot-устройство вручную.
+  Для автоопределения нужно пересобрать ядро и образ.
+- На железе ничего не проверялось: устройство не подключено, vendor mount
+  и загрузка Halium не подтверждены.
