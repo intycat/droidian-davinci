@@ -34,6 +34,8 @@ adaptation/
 ├── etc/
 │   ├── udev/rules.d/70-android.rules   # общие Android udev-правила
 │   ├── udev/rules.d/90-phoc.rules
+│   ├── ofono/binder.conf               # оба RIL-слота (DSDS)
+│   ├── ofono/main.conf                 # AutoSelectDataSim = always
 │   ├── ofono/binder.d/10-ignore-apn-errors.conf
 │   ├── phosh/phoc.ini
 │   └── security/limits.d/pulse.conf

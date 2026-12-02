@@ -148,3 +148,49 @@ vendor Android 11 (см. п. 4).
 - **mainline / postmarketOS** — другой продукт (не Droidian, нет libhybris
   и Waydroid). У davinci есть живой mainline-порт Adrian'а — полезен для
   понимания железа, но не как база Droidian.
+
+## 7. Модем: два слота и выбор data-SIM
+
+davinci — DSDS (`persist.radio.multisim.config=dsds`), поэтому в Android
+одновременно существуют оба RIL-слота, даже если вставлена одна SIM.
+Droidian'овский `ofono-configs-binder-common` по умолчанию регистрирует
+только `slot1` (`/ril_0`).
+
+Если SIM стоит во втором физическом слоте, такая конфигурация приводит к
+падению `ofonod`: при чтении SIM приходит
+`session_read_info not implemented`, после чего процесс получает
+`SIGSEGV`. Поэтому в adaptation `binder.conf` регистрирует **оба** слота:
+
+```ini
+[Settings]
+ExpectSlots = slot1,slot2
+
+[slot1]
+path = /ril_0
+slot = 0
+
+[slot2]
+path = /ril_1
+slot = 1
+```
+
+Второй нюанс — data-SIM. `ofono`'s slot-manager выбирает data-слот
+автоматически только когда зарегистрирован один слот (ветка
+`g_slist_length(slots) < 2`). При двух слотах без явного выбора
+`defaultDataModem` пустой, слот не получает роль `OFONO_SLOT_DATA_INTERNET`,
+`ConnectionManager.Attached` остаётся `false`, и активация PDP-контекста
+возвращает `GPRS is not attached`.
+
+Поэтому в adaptation добавлен `/etc/ofono/main.conf`:
+
+```ini
+[ModemManager]
+AutoSelectDataSim = always
+```
+
+Важно: ключ называется `AutoSelectDataSim`, а не `AutoDataSim` — при
+опечатке файл молча игнорируется и поведение остаётся прежним. При одном
+присутствующем SIM авто-выбор указывает на него; при двух выбирается
+первый с прочитанным IMSI. Выбор также можно зафиксировать через
+`org.nemomobile.ofono.ModemManager.SetDefaultDataSim` — он пишет
+`DefaultDataSim` в `/var/lib/ofono/ril`.

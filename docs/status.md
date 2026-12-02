@@ -149,3 +149,26 @@
 - ROM `V12.1.4.0.RFJMIXM` скачан и проверен: все 77 файлов из
   `md5sum.xml` совпали. `anti_version.txt=1`, на устройстве `anti=1` —
   anti-rollback не блокирует.
+
+### 2026-12-02 (userspace, SSH и модем)
+
+- Droidian штатно загрузился в userspace, Phosh поднялся; Wi-Fi даёт
+  `root@192.168.43.2` (dropbear, пароль `1234`). Для диагностики без
+  recovery включены persistent journal и debug SSH.
+- SIM находится во **втором физическом слоте**: Android видит
+  `card[1]` (`ril.mcc.mnc1=25020`, Tele2), `card[0]` пуст.
+- Исходный `ofono` с `ExpectSlots = slot1` падал на втором слоте:
+  `Facility lock query error: INVALID_ARGUMENTS` →
+  `Requested file structure differs from SIM: 6fb7` →
+  `session_read_info not implemented` → `Aborting (signal 11)`.
+- Рабочая конфигурация регистрирует оба RIL-слота
+  (`ExpectSlots = slot1,slot2`, `/ril_0` + `/ril_1`); после этого
+  `ModemManager`/`ofono2mm` стартуют, `mmcli -L` видит два модема.
+- При двух зарегистрированных слотах ofono **не выбирает data-SIM сам**:
+  `ConnectionManager.Attached` остаётся `false`, PDP-контекст не
+  активируется. Исправление — `[ModemManager] AutoSelectDataSim = always`
+  в `/etc/ofono/main.conf` (ключ именно `AutoSelectDataSim`).
+- Проверено: `/ril_1` регистрируется в Tele2 (`25020`), `Attached=true`,
+  `context1` (`internet.tele2.ru`) активируется, `rmnet_data*` получает
+  адрес и default route. На SIM нет баланса, поэтому оператор не
+  пропускает реальный трафик; путь данных проверен до выдачи IP.
