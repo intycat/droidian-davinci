@@ -128,7 +128,7 @@ jobs:
 
       - name: Verify image
         run: |
-          zip=$(ls -1 build/images/*.zip | head -n 1)
+          zip=$(find build/images -maxdepth 1 -name '*.zip' -print -quit)
           ./scripts/verify-image.sh "$zip"
 
       - name: Upload image
@@ -139,4 +139,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-# reindex

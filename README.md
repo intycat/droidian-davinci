@@ -1,132 +1,110 @@
 # droidian-davinci
 
-Порт **Droidian** для Xiaomi Mi 9T / Redmi K20 (**davinci**, Qualcomm SM7150).
+Droidian port for Xiaomi Mi 9T / Redmi K20 (`davinci`, Qualcomm SM7150).
 
-> Статус: **ядро и адаптация собираются, образ собирается**. На устройство
-> ничего не прошивалось. Всё, что помечено `TODO` или `verify`, нужно
-> подтвердить на железе.
+| | |
+|---|---|
+| Halium | 11 / API 30 |
+| Kernel | LineageOS `lineage-23.2`, Linux 4.14.357-openela |
+| Rootfs | Droidian 101, Phosh phone |
+| Install | fastboot image, LVM on `userdata` |
 
-## Выбранная стратегия (вариант B)
+## Status
 
-| Слой | Решение | Почему |
-|---|---|---|
-| Halium / API | **Halium 11 / api30** | Последний официальный vendor davinci — Android 11 (MIUI 12.5.2.0 / 12.1.4.0) |
-| Ядро | **LineageOS `lineage-23.2`**, kernel 4.14 (`sm6150`) | Самое живое дерево, при этом vendor всё равно остаётся A11 |
-| Device tree / блобы | LineageOS davinci + MIUI A11 | Современный bring-up: UDFPS, моторчик камеры, дисплей |
-| Адаптация | форк `adaptation-droidian-miatoll` | Ближайший структурный референс (Xiaomi, 4.14, api29) |
-| Rootfs | `droidian-...-rootfs-api30-arm64` | Официально поддерживаемый api30 |
+Kernel, adaptation, and fastboot image build successfully. The image has not
+been boot-tested on hardware yet.
 
-Подробнее: [docs/decisions.md](docs/decisions.md).
+A stock MIUI Android 11 vendor partition is required. The current crDroid
+vendor is a logical Android 16 partition and will not work with Halium api30.
 
-## Структура репозитория
+## Layout
 
 ```
-docs/                 решения, инвентаризация устройства, заметки по порту
-kernel/overlay/       debian-пакетинг ядра + Droidian config fragments
-adaptation/           исходники adaptation-xiaomi-davinci (Debian source package)
-image/                community_devices.yml для droidian-images
-scripts/              сбор информации, bootstrap ядра, сборка пакетов и образа
-src/                  внешние клоны (kernel, droidian-images) — в .gitignore
+kernel/overlay/   Droidian kernel packaging and config fragments
+adaptation/       adaptation-xiaomi-davinci source package
+image/            community_devices.yml for droidian-images
+scripts/          host setup, builds, device info, ROM download
+docs/             device notes and decisions
+src/              external clones (kernel, droidian-images), gitignored
 ```
 
-## Быстрый старт
+## Requirements
 
-### 0. Требования к хосту
-
-- Linux x86_64, ~40+ ГБ свободного места (полный kernel build заметно больше)
+- Linux x86_64, Docker, ~40 GB free disk
 - `git`, `curl`, `python3`, `adb`, `fastboot`
-- Docker (образ `quay.io/droidian/build-essential:current-amd64`; можно
-  переопределить через `DROIDIAN_BUILD_IMAGE`)
-- Пользователь должен иметь доступ к Docker (`docker info` без sudo) **или**
-  запускать сборку через `sudo`.
-
-Если `docker info` отвечает `permission denied`:
+- Docker usable without sudo
+- Image builds only: aarch64 binfmt
 
 ```bash
-sudo usermod -aG docker "$USER"
-# перелогиниться, затем:
-docker info
+docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
 ```
 
-Проверка:
+## Build
 
 ```bash
-./scripts/check-host.sh
+./scripts/bootstrap-kernel.sh          # clone kernel, apply overlay
+./scripts/build-kernel-docker.sh       # linux-*.deb
+./scripts/build-adaptation-docker.sh   # adaptation-*.deb
+./scripts/build-image-docker.sh        # fastboot image
 ```
 
-### 1. Снять информацию с устройства
+Outputs:
 
-Телефон сейчас на crDroid. Подключи по USB, включи отладку и выполни:
+- `build/packages/*.deb`
+- `build/images/droidian-UNOFFICIAL-phosh-phone-xiaomi_davinci-api30-arm64-*.zip`
 
-```bash
-./scripts/collect-device-info.sh
-```
+## GitHub Actions
 
-Результат — в `device-info/`. Главное, что надо проверить:
+`.github/workflows/build.yml` builds kernel packages, adaptation packages, and
+the fastboot image on GitHub-hosted runners, then uploads `droidian-image`.
+Run it from the Actions tab. See [docs/ci.md](docs/ci.md).
 
-```bash
-grep -E 'ro\.vndk\.version|ro\.vendor\.build\.version\.sdk|ro\.board\.api_level' device-info/props.txt
-```
+## Install
 
-Должно быть **30**. Если нет — стратегию api30 надо пересмотреть.
+1. Flash stock MIUI `V12.1.4.0.RFJMIXM` (Android 11, global) to restore the
+   physical vendor partition with VNDK 30:
 
-### 2. Ядро
+   ```bash
+   ./scripts/fetch-miui-rom.sh
+   tar -xzf build/rom/davinci_global_V12.1.4.0.RFJMIXM.tgz -C build/rom
+   cd build/rom/davinci_global_images_V12.1.4.0.RFJMIXM_*/
+   adb reboot bootloader
+   ./flash_all.sh
+   ```
 
-Клон уже лежит в `src/kernel/xiaomi/sm6150` (lineage-23.2, shallow).
-Наложить пакетинг и фрагменты:
+2. Confirm `ro.vndk.version` is `30` and `/vendor` is not a `dm-*` device.
 
-```bash
-./scripts/bootstrap-kernel.sh
-```
+3. Unzip the Droidian image and flash it:
 
-Собрать (Docker):
+   ```bash
+   cd build/images
+   unzip droidian-UNOFFICIAL-phosh-phone-xiaomi_davinci-api30-arm64-*.zip
+   cd droidian-UNOFFICIAL-*/
+   adb reboot bootloader
+   ./flash_all.sh
+   ```
 
-```bash
-./scripts/build-kernel-docker.sh
-```
+Requires an unlocked bootloader. `userdata` is erased. The Droidian image
+writes `boot`, `dtbo`, `vbmeta`, and `userdata`; it does not touch
+`vendor`/`super`.
 
-Результат — `linux-*.deb` в `build/packages/`.
+## Device notes
 
-### 3. Адаптация
+- A-only, no A/B slots.
+- API 30 is the last vendor level Xiaomi shipped for davinci.
+- Image builds only need `boot`, `dtbo`, `vbmeta`, and `userdata`; a logical
+  vendor cannot be mounted by Halium, hence the stock A11 step.
 
-```bash
-./scripts/build-adaptation-docker.sh
-```
+## Documentation
 
-Результат — `adaptation-xiaomi-davinci*.deb` в `build/packages/`
-(через `dpkg-buildpackage` в официальном контейнере).
+- [docs/decisions.md](docs/decisions.md)
+- [docs/image.md](docs/image.md)
+- [docs/ci.md](docs/ci.md)
+- [docs/debugging.md](docs/debugging.md)
 
-### 4. Образ
-
-```bash
-./scripts/build-image-docker.sh
-```
-
-Fastboot-образ (LVM + rootfs + наша адаптация) в `build/images/`.
-Прошивка и требования — [docs/image.md](docs/image.md).
-
-### 5. Сборка в GitHub Actions (если локально долго)
-
-Ядро + адаптация + образ собираются workflow
-[`.github/workflows/build.yml`](.github/workflows/build.yml); результат —
-артефакт `droidian-image`. Подробности: [docs/ci.md](docs/ci.md).
-
-## Открытые вопросы (проверить на устройстве)
-
-- [x] `ro.vndk.version == 30` — на crDroid пустой (A16 vendor), нужен сток A11
-- [x] dynamic partitions: vendor логический (`dm-1`), после стока должен стать физическим
-- [ ] автоопределение `userdata` в Halium (резерв: `set-datapart.sh`)
-- [ ] путь к davinci DTB/DTBO в kernel-дереве
-- [ ] рабочий clang для 4.14-openela из набора Droidian
-- [ ] моторчик pop-up камеры: HAL или sysfs
-- [ ] UDFPS: реально ли завести под Halium
-
-## Полезные ссылки
+## Links
 
 - Droidian porting guide: <https://github.com/droidian/porting-guide>
-- Droidian devices: <https://devices.droidian.org>
 - LineageOS davinci: <https://wiki.lineageos.org/devices/davinci/>
 - Kernel: <https://github.com/LineageOS/android_kernel_xiaomi_sm6150>
 - Device tree: <https://github.com/LineageOS/android_device_xiaomi_davinci>
-- miatoll reference: <https://github.com/droidian-devices/adaptation-droidian-miatoll>
-- postmarketOS mainline (для подсматривания железа): <https://wiki.postmarketos.org/wiki/Xiaomi_Mi_9T_/_Redmi_K20_(xiaomi-davinci)>
