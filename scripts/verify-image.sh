@@ -103,8 +103,12 @@ echo "== userdata / rootfs (LVM)"
         }
         trap cleanup EXIT
 
+        # There is no udev inside the container, so /dev/mapper nodes (and
+        # the /dev/droidian symlinks) are only created by mknodes *after*
+        # the LVs have been activated.
         vgscan --mknodes >/dev/null
         vgchange -ay droidian >/dev/null
+        vgscan --mknodes >/dev/null
         LV=$(readlink -f /dev/droidian/droidian-rootfs)
         [ -b "$LV" ] || { echo "droidian-rootfs LV not found" >&2; exit 1; }
 
