@@ -68,3 +68,24 @@
   `rootfs-builder` (debos), наши `.deb` инжектятся через локальный apt-репозиторий.
 - Скачан официальный `rootfs-builder:current-amd64`; идёт сборка образа.
 - ADB по-прежнему недоступен, устройство не подключено.
+
+### 2026-12-02 (image pipeline)
+
+- Первая сборка образа дошла до финального `genimage.sh` и упала на
+  `losetup: /dev/loop0: failed to set up loop device: No such file or directory`.
+  Причина: privileged-контейнер получает **снимок** host `/dev` на момент
+  старта, а на этом хосте udev создаёт `/dev/loopN` только по требованию.
+  `losetup -f` при этом всё равно возвращает `loop0` из sysfs.
+  Исправление в `scripts/build-image-docker.sh`: перед `debos` создаём
+  `loop-control` и `loop0..7` через `mknod` (privileged это позволяет).
+- `scripts/verify-image.sh` переписан под LVM: `userdata.img` — это sparse
+  образ с LVM PV, поэтому `debugfs` на нём напрямую не работает. Теперь
+  verifier поднимает loop + `vgchange -ay droidian` в privileged-контейнере,
+  читает rootfs LV через `debugfs` и всегда деактивирует VG/loop.
+- `FLASH_INFO_DEVICE_IDS = davinci davinciin` был добавлен в overlay, но
+  клон ядра не перебутстрапливался, поэтому в собранном `.deb` оказалось
+  `EXTRA_INFO_DEVICE_IDS=""`. Выполнен `scripts/bootstrap-kernel.sh`,
+  переменная на месте (строка 83 `debian/kernel-info.mk`); требуется
+  пересборка ядра и образа.
+- Мелочь: файлы в клоне ядра после сборки в контейнере принадлежат root —
+  перед повторным bootstrap делаем `chown -R 1000:1000` из контейнера.
