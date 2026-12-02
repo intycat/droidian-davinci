@@ -62,8 +62,8 @@ while [ "$size" -lt "$total" ]; do
     rm -f "$OUT.part"
     size=$((size + want))
     i=$((i + 1))
-    printf '%s/%s (%.1f%%)\n' "$size" "$total" \
-        "$(awk -v s="$size" -v t="$total" 'BEGIN { printf "%.1f", 100 * s / t }')"
+    pct=$((size * 100 / total))
+    printf '%s/%s (%s%%)\n' "$size" "$total" "$pct"
 done
 
 echo "done: $OUT"
