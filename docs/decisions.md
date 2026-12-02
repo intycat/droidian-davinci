@@ -95,6 +95,25 @@ Halium под retrofit (парсить метаданные из `system`, со�
 Точный порядок установки и необходимость `fastboot wipe-super` — TODO после
 дампa `device-info/`.
 
+### Подтверждение на устройстве (2026-12-02)
+
+`device-info/` с crDroid (Android 16) подтвердил retrofit-схему:
+
+- `ro.boot.dynamic_partitions=true`, `androidboot.super_partition=system`,
+  `ro.boot.slot_suffix` пуст (A-only), загрузчик разблокирован
+  (`verifiedbootstate=orange`);
+- `/vendor` = `/dev/block/dm-1` (erofs), `/system` = `dm-0`, `/product` = `dm-2`,
+  `/odm` = `dm-3`; `by-name/super` отсутствует;
+- vendor собран в составе crDroid: `ro.vendor.build.version.sdk=36`,
+  `ro.vendor.build.version.release=16`, `ro.vendor.build.security_patch=2021-10-01`;
+- **`ro.vndk.version` пустой**, `ro.board.api_level=202504`,
+  `ro.vendor.api_level=28`.
+
+Вывод не изменился: для Halium api30 нужен стоковый A11 vendor
+(`ro.vndk.version=30`), поэтому перед прошивкой Droidian восстанавливаем
+MIUI 12.5.2.0 fastboot-ром. После восстановления повторить
+`collect-device-info.sh` и проверить, что `/vendor` больше не `dm-*`.
+
 ## 5. Почему fastboot-образ, а не recovery-zip
 
 Официальный generic `rootfs-api30` zip ставится из TWRP: он кладёт
