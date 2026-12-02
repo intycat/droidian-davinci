@@ -72,7 +72,10 @@ Run it from the Actions tab. See [docs/ci.md](docs/ci.md).
    ./flash_all.sh
    ```
 
-2. Confirm `ro.vndk.version` is `30` and `/vendor` is not a `dm-*` device.
+2. Confirm the vendor is A11 again: `ro.vndk.version=30`,
+   `ro.vendor.build.version.sdk=30`, and `by-name/vendor` points to a
+   physical `sdaN` partition. `/vendor` may still show up as `dm-*`
+   because of dm-verity; that is expected.
 
 3. Unzip the Droidian image and flash it:
 

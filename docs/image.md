@@ -49,14 +49,18 @@ adb reboot bootloader
 sudo ./flash_all.sh          # НЕ flash_all_lock.sh
 ```
 
-После первой загрузки MIUI проверить, что vendor снова физический и A11:
+После первой загрузки MIUI проверить, что vendor снова A11:
 
 ```bash
-adb shell getprop ro.vndk.version          # 30
-adb shell getprop ro.build.version.release # 11
-adb shell ls -l /dev/block/by-name/vendor  # /dev/block/sdaN, не dm-*
-adb shell mount | grep ' /vendor '
+adb shell getprop ro.vndk.version           # 30
+adb shell getprop ro.vendor.build.version.sdk # 30
+adb shell getprop ro.build.version.release  # 11
+adb shell ls -l /dev/block/by-name/vendor   # /dev/block/sdaN (физический)
 ```
+
+`mount | grep ' /vendor '` может показать `dm-*`: Android монтирует vendor
+через dm-verity, это нормально. Важны `ro.vndk.version=30` и физический
+`by-name/vendor`.
 
 Затем — сборка и прошивка Droidian (см. ниже).
 3. Собранные пакеты:

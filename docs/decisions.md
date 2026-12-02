@@ -85,7 +85,10 @@ partitions ему не нужны.
 Порядок:
 
 1. Fastboot ROM MIUI 12.5.2.0 (A11) → физический vendor, чистый раздел.
-2. Проверить `ro.vndk.version=30` и что `/vendor` — не `dm-*`.
+2. Проверить, что vendor снова A11: `ro.vndk.version=30`,
+   `ro.vendor.build.version.sdk=30`, `ro.build.version.release=11`,
+   а `by-name/vendor` указывает на физический `sdaN`.
+   (`/vendor` при этом может остаться `dm-*` из-за dm-verity — это нормально.)
 3. Прошить Droidian boot/rootfs + adaptation.
 
 Альтернатива, если хочется остаться на LOS 20+/crDroid: патчить initramfs
@@ -112,8 +115,11 @@ Halium под retrofit (парсить метаданные из `system`, со�
 
 Вывод не изменился: для Halium api30 нужен стоковый A11 vendor
 (`ro.vndk.version=30`), поэтому перед прошивкой Droidian восстанавливаем
-MIUI A11 fastboot-ром (глобальный `V12.1.4.0.RFJMIXM`). После восстановления повторить
-`collect-device-info.sh` и проверить, что `/vendor` больше не `dm-*`.
+MIUI A11 fastboot-ром (глобальный `V12.1.4.0.RFJMIXM`). После восстановления
+повторить `collect-device-info.sh` и проверить `ro.vndk.version=30`,
+`ro.vendor.build.version.sdk=30`; физический `vendor` должен снова
+монтироваться и содержать файлы. `dm-*` в `mount` — не показатель:
+Android монтирует и стоковый vendor через dm-verity.
 
 ## 5. Почему fastboot-образ, а не recovery-zip
 
