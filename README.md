@@ -10,9 +10,9 @@
 
 | Слой | Решение | Почему |
 |---|---|---|
-| Halium / API | **Halium 11 / api30** | Последний официальный vendor davinci — Android 11 (MIUI 12.5.2.0) |
+| Halium / API | **Halium 11 / api30** | Последний официальный vendor davinci — Android 11 (MIUI 12.5.2.0 / 12.1.4.0) |
 | Ядро | **LineageOS `lineage-23.2`**, kernel 4.14 (`sm6150`) | Самое живое дерево, при этом vendor всё равно остаётся A11 |
-| Device tree / блобы | LineageOS davinci + MIUI 12.5.2.0 | Современный bring-up: UDFPS, моторчик камеры, дисплей |
+| Device tree / блобы | LineageOS davinci + MIUI A11 | Современный bring-up: UDFPS, моторчик камеры, дисплей |
 | Адаптация | форк `adaptation-droidian-miatoll` | Ближайший структурный референс (Xiaomi, 4.14, api29) |
 | Rootfs | `droidian-...-rootfs-api30-arm64` | Официально поддерживаемый api30 |
 

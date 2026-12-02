@@ -22,9 +22,43 @@
 1. Разблокированный bootloader.
 2. **Stock vendor Android 11** на устройстве. Fastboot-образ пишет только
    `boot`, `dtbo`, `vbmeta`, `userdata`; `vendor`/`super` остаются как есть.
-   crDroid (A13/A14) оставляет другой vendor, и Halium api30 с ним не
-   заработает. Вернуть сток: fastboot-ROM `davinci_global_images_V12.5.2.0.RFJCNXM`
-   (или региональный аналог), затем снова разблокировать/прошить boot.
+   crDroid (A13/A14/A16) оставляет другой vendor, и Halium api30 с ним не
+   заработает. Порядок восстановления — ниже.
+
+## Восстановление стокового vendor
+
+Устройство — глобальный Mi 9T (`davinci`), поэтому берём последний глобальный
+A11 fastboot-ром `V12.1.4.0.RFJMIXM` (2.94 ГБ):
+
+```bash
+mkdir -p build/rom && cd build/rom
+curl -L -C - -A 'Mozilla/5.0' -O \
+  "https://cdnorg.d.miui.com/V12.1.4.0.RFJMIXM/davinci_global_images_V12.1.4.0.RFJMIXM_20210727.0000.00_11.0_global_9ce20c36aa.tgz"
+tar -xzf davinci_global_images_V12.1.4.0.RFJMIXM_*.tgz
+cd davinci_global_images_V12.1.4.0.RFJMIXM_*/
+```
+
+`bigota.d.miui.com` может отдавать 403 (Akamai, зависит от сети) — зеркала
+`cdnorg.d.miui.com` и `bn.d.miui.com` работают.
+
+Прошивка (стирает userdata, загрузчик не блокирует):
+
+```bash
+# телефон в fastboot: Vol- + Power
+adb reboot bootloader
+sudo ./flash_all.sh          # НЕ flash_all_lock.sh
+```
+
+После первой загрузки MIUI проверить, что vendor снова физический и A11:
+
+```bash
+adb shell getprop ro.vndk.version          # 30
+adb shell getprop ro.build.version.release # 11
+adb shell ls -l /dev/block/by-name/vendor  # /dev/block/sdaN, не dm-*
+adb shell mount | grep ' /vendor '
+```
+
+Затем — сборка и прошивка Droidian (см. ниже).
 3. Собранные пакеты:
 
    ```bash

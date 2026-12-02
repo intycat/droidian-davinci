@@ -3,9 +3,9 @@
 ## 1. Почему Halium 11 / api30
 
 Droidian `apiXX` должен соответствовать **vendor-разделу**, а не версии
-LineageOS. У davinci последняя официальная прошивка — MIUI 12.5.2.0
-(`V12.5.2.0.RFJCNXM`, Android 11, security patch 2021-10-01). Более нового
-vendor'а Xiaomi не выпускала, поэтому:
+LineageOS. У davinci последний официальный vendor — Android 11:
+китайская MIUI `V12.5.2.0.RFJCNXM` (2021-10-01) и глобальная
+`V12.1.4.0.RFJMIXM`. Более нового vendor'а Xiaomi не выпускала, поэтому:
 
 - vendor = Android 11 → VNDK 30 → `api30` / Halium 11;
 - LOS 20/21/22/23 работают поверх этого же A11 vendor'а;
@@ -75,7 +75,8 @@ retrofit-схемы (super из нескольких физических раз
 
 ### Рекомендуемый путь для davinci
 
-Перед установкой Droidian вернуть **стоковую MIUI 12.5.2.0 (A11)** fastboot-ром.
+Перед установкой Droidian вернуть **стоковую MIUI 12.5.2.0 (A11)** fastboot-ром
+(для глобального Mi 9T — `V12.1.4.0.RFJMIXM`, см. `docs/image.md`).
 Она восстанавливает исходную таблицу разделов: `cust`, `system`, `vendor`
 снова физические, `vendor` содержит блобы. Droidian не использует `system`
 раздел (его Android system image живёт в userdata), поэтому dynamic
@@ -111,7 +112,7 @@ Halium под retrofit (парсить метаданные из `system`, со�
 
 Вывод не изменился: для Halium api30 нужен стоковый A11 vendor
 (`ro.vndk.version=30`), поэтому перед прошивкой Droidian восстанавливаем
-MIUI 12.5.2.0 fastboot-ром. После восстановления повторить
+MIUI A11 fastboot-ром (глобальный `V12.1.4.0.RFJMIXM`). После восстановления повторить
 `collect-device-info.sh` и проверить, что `/vendor` больше не `dm-*`.
 
 ## 5. Почему fastboot-образ, а не recovery-zip
