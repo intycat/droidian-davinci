@@ -43,9 +43,11 @@ adaptation/
 │   ├── davinci-preboot.sh
 │   ├── davinci-postboot.sh
 │   ├── davinci-quirks.sh
-│   └── mobile-quirks.sh
+│   ├── mobile-quirks.sh
+│   └── droid/droid-get-bt-address.sh   # MAC без getprop (BT по умолчанию off)
 ├── usr/lib/droidian/device/            # флаги/конфиги Droidian
 ├── usr/lib/systemd/{system,user}/      # юниты
+│   └── system/bluebinder.service.d/99-davinci.conf  # BT off + Restart=no
 ├── usr/share/glib-2.0/schemas/         # gschema overrides
 └── var/lib/droidian/                   # lxc_attach_workaround
 ```

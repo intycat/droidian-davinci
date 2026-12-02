@@ -194,3 +194,54 @@ AutoSelectDataSim = always
 первый с прочитанным IMSI. Выбор также можно зафиксировать через
 `org.nemomobile.ofono.ModemManager.SetDefaultDataSim` — он пишет
 `DefaultDataSim` в `/var/lib/ofono/ril`.
+
+## Bluetooth по умолчанию выключен (дедлок ядра в `hci_power_on`)
+
+Симптом: частые полные зависания UI (на самом деле всей системы), рост
+load average до 20+, процессы в D-state, `SIGKILL` не действует.
+
+Причина — не графика. В `dmesg` видно `INFO: rcu_sched self-detected stall`
+с двумя стеками:
+
+```
+kworker/u17:23 (Workqueue: hci0 hci_power_on)
+  mgmt_index_added -> mgmt_send_event -> hci_send_monitor_ctrl_event
+  -> hci_send_to_channel -> queued_read_lock_slowpath
+
+bluebinder (SyS_socket)
+  bt_sock_create -> hci_sock_create -> bt_sock_link
+  -> queued_write_lock_slowpath
+```
+
+`hci_send_to_channel()` берёт `hci_sk_list.lock` на чтение из контекста
+`hci_power_on`, а `bt_sock_link()` в это же время ждёт на нём запись.
+Писатель блокирует новых читателей, рекурсивное чтение из `hci_power_on`
+блокирует писателя — оба навсегда, ядро 4.14 (sm6150) не разжимается.
+
+Триггер — `bluebinder.service`, у которого `Restart=always`. Он стартует
+`/usr/sbin/bluebinder`, а `bluebinder` открывает HCI-сокет ровно в момент
+автоматического power-on `hci0`; это и есть гоночная пара из стека выше.
+Любой сбой старта (например, `bluebinder_post.sh` висит 60 с на
+`getprop` внутри lxc) превращает одиночную гонку в цикл рестартов, и
+зависание становится почти гарантированным.
+
+Решение в adaptation:
+
+- `usr/lib/systemd/system/bluebinder.service.d/99-davinci.conf` —
+  `ConditionPathExists=/var/lib/droidian/bt-enabled` (по умолчанию файла
+  нет, значит Bluetooth не запускается) и `Restart=no`, чтобы неудачный
+  старт не плодил второй экземпляр в D-state;
+- `usr/bin/droid/droid-get-bt-address.sh` — пишет
+  `/var/lib/bluetooth/board-address` из обычных файлов, без `getprop`,
+  чтобы `bluebinder_post.sh` выходил сразу и не висел на property service.
+
+Включить Bluetooth для эксперимента:
+
+```sh
+touch /var/lib/droidian/bt-enabled
+systemctl start bluebinder
+```
+
+Делать это стоит только после фикса гонки в ядре или bluebinder: пока
+`hci_power_on` конфликтует с `bt_sock_link`, включение BT снова вешает
+систему.

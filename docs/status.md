@@ -172,3 +172,25 @@
   `context1` (`internet.tele2.ru`) активируется, `rmnet_data*` получает
   адрес и default route. На SIM нет баланса, поэтому оператор не
   пропускает реальный трафик; путь данных проверен до выдачи IP.
+
+### 2026-12-02 (фризы: дедлок Bluetooth в ядре)
+
+- Пользователь сообщил о частых фризах и просадках framerate в Phosh.
+  Графический стек при этом аппаратный: `phoc` грузит
+  `/android/vendor/lib64/egl/libEGL_adreno.so`, `GL_RENDERER` = Adreno 618,
+  клиенты (`kgx`) тоже используют hybris EGL.
+- Настоящая причина фризов — зависание ядра, а не рендеринг:
+  `dmesg` содержит `INFO: rcu_sched self-detected stall`, load average
+  до 20+, задачи в D-state, `SIGKILL` не срабатывает.
+- Стек: kworker `hci_power_on` (`mgmt_index_added` →
+  `hci_send_monitor_ctrl_event` → `hci_send_to_channel`, read-lock) против
+  `bluebinder` (`socket()` → `hci_sock_create` → `bt_sock_link`,
+  write-lock) — self-deadlock на `hci_sk_list.lock` в ядре 4.14.
+- Запускает гонку `bluebinder.service` (`Restart=always`): каждый рестарт
+  открывает HCI-сокет одновременно с power-on `hci0`. Рестарты начинались
+  из-за `bluebinder_post.sh`, который висел на `getprop` (60 с таймаута).
+- В adaptation добавлены `bluebinder.service.d/99-davinci.conf`
+  (Bluetooth выключен, `Restart=no`) и
+  `usr/bin/droid/droid-get-bt-address.sh` (MAC без `getprop`).
+- Проверка: после перезагрузки без `bluebinder` RCU-сталлов быть не должно,
+  load average в простое ~0.1–0.5.

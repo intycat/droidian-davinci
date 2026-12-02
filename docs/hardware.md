@@ -18,7 +18,7 @@ pop-up фронтальная камера, UDFPS.
 | Pop-up камера | Сложно | Драйвер `drv8846` есть; нужен userspace-контроль |
 | UDFPS | Очень сложно | In-display Goodix; под Halium часто не работает |
 | GPS | Средне | gnss HAL + firmware |
-| Bluetooth | Средне | WCN3990, firmware |
+| Bluetooth | Сломано в ядре | WCN3990; 4.14-ядро зависает в `hci_power_on` (см. `docs/decisions.md`), по умолчанию выключен |
 | NFC | Зависит от региона | Global/CN есть, India — нет |
 | Зарядка | Должно | SMB5/QCOM charger, `battery-input-manager` |
 | FDE | Должно | dm-crypt + unl0kr; проверить `DM_CRYPT` |
