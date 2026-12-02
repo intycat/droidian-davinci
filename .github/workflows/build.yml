@@ -138,3 +138,5 @@ jobs:
           path: build/images/*.zip
           if-no-files-found: error
           retention-days: 14
+
+# reindex
